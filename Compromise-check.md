@@ -19,10 +19,15 @@ instead, and anything at High or Critical prints a preservation banner above the
 results.
 
 ```bash
-fettle -M                    # or: fettle compromise-check
-sudo fettle -M               # the eBPF and other-user checks need root
+fettle -M                    # or: fettle compromise-check — elevates itself
+fettle -M --dry-run          # no elevation, so it reports what it could not reach
 fettle remote web1 -M        # same, over ssh
 ```
+
+**You do not need to type `sudo`.** `compromise-check` is classified read-only *and*
+needs-root, so a plain run elevates once up front, the same way `sys-audit` does. The
+only invocation that stays unprivileged is `--dry-run`, which is why that is the one that
+lists blind spots.
 
 Read-only, opt-in, and included in `--everything` where it runs **last** — an update
 removes a vulnerable package and does not remove an implant.
@@ -170,9 +175,18 @@ Unprivileged on the reference machine, **9 of 26 listening sockets resolved** �
 belong to processes whose `/proc/<pid>/fd` an ordinary user cannot read. That count is
 reported as blindness rather than quietly producing "no unowned listeners".
 
-`bpftool` is optional. Without it only *pinned* objects are examined, and a program can
-be loaded and attached without ever being pinned — so its absence is reported too, with
-the install command for the machine you are on.
+`bpftool` is optional but worth installing: without it only *pinned* objects are
+examined, and a program can be loaded and attached without ever being pinned — so its
+absence is reported too, with the install command for the machine you are on.
+
+```sh
+sudo pacman -S bpf          # Arch / Manjaro
+sudo apt install bpftool    # Debian / Ubuntu
+sudo dnf install bpftool    # RHEL family
+```
+
+Note that `bpftool` needs root to list anything at all — it exits 255 for an ordinary
+user — so installing it only helps a run that elevates, which a plain `fettle -M` does.
 
 **The package is not named after the binary everywhere.** On Arch and Manjaro `bpftool`
 ships in **`bpf`** (part of the `linux-tools` group) and there is no package called
