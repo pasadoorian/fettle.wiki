@@ -18,7 +18,7 @@ Current release: **1.0.0**. The web interface (`fettle web`) is experimental.
 | [Configuration & reporting](Configuration-and-reporting) | The full `config.toml`, reports and run logs under `~/.fettle/`, the `fettle report` HTML dashboard, and the experimental web UI. |
 | [Reference](Reference) | Common options, exit codes, how elevation works, the code layout, and how to develop and test fettle. |
 
-## The four security audits
+## The five security audits
 
 Each answers a different question, and each is read-only.
 
@@ -28,6 +28,7 @@ Each answers a different question, and each is read-only.
 | [System hardening audit](System-hardening-audit) | Is this machine *configured* safely? Seven independent axes. (`hardening-audit` / `-H`) |
 | [System supply-chain](System-supply-chain) | Is the firmware and boot chain sound? Secure Boot, TPM, microcode, SPI/BIOS, storage firmware. (`sys-audit` / `-S`) |
 | [Security advisories](Security-advisories) | Is what I have installed known-vulnerable — including with no fix released yet? (`advisory-check`) |
+| [Compromise indicators](Compromise-check) | Is something **already here**? Boot persistence, loader and kernel integrity, running processes, boot chain. (`compromise-check` / `-M`) |
 
 ## Experimental
 

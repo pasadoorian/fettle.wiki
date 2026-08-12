@@ -1,5 +1,11 @@
 # System supply-chain — `sys-audit`
 
+> **The seam with [`compromise-check`](Compromise-check):** this action *judges* Secure
+> Boot posture; the compromise check reads the same state and only *states* it, as the
+> context its boot-chain findings need. A clean bootloader configuration on a machine
+> where nothing verifies the bootloader proves much less than it looks like it does, so
+> neither result should be read without the other.
+
 A port of the Eclypsium firmware/boot-chain cheat-sheet. Most checks need root, so
 **chipsec is configured, not auto-detected.** It ships as a git checkout
 (`python3 /opt/chipsec/chipsec_main.py`), as a distro package (`/usr/bin/chipsec_main`),

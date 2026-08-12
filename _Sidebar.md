@@ -13,6 +13,7 @@
 - [System hardening](System-hardening-audit)
 - [System supply-chain](System-supply-chain)
 - [Security advisories](Security-advisories)
+- [Compromise indicators](Compromise-check)
 
 **Experimental**
 - [AI upgrade check](AI-upgrade-check)

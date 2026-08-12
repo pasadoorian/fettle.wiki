@@ -29,11 +29,21 @@ counts as "completed" depends on how you invoked it, deliberately.
 | | `0` | `1` | `2` |
 |---|---|---|---|
 | a single action (`fettle -V`, `-S`, `-P`, …) | nothing wrong, nothing missed | the action failed, **or** a check could not look, **or** it looked and found something | — |
+| `fettle -M` (compromise-check) | it looked, and found nothing above Medium | a **High or Critical** finding, or it examined nothing at all | — |
 | `--everything` | the run completed | an action could not do its job | — |
 | `fettle report` | the dashboard was rebuilt | it could not be written | — |
 | `fettle remote <host>` | the remote's own status | the remote's own status | — |
 | `fettle remote <group>` | every host succeeded | any host failed **or** was unreachable | — |
 | any invocation | — | — | bad arguments (argparse) |
+
+`compromise-check` is the one action whose status turns on **severity** rather than on
+findings existing. Every real machine has some — the reference desktop has four — and
+exiting non-zero on all of them would make `-M` red forever and teach people to ignore
+it, the same trap `-H` avoids. High and Critical are the two bands that also print the
+preservation banner, so the status and the banner agree about what "stop and look at
+this" means. Partial blindness (a missing `bpftool`, an unreadable `/sys/fs/bpf`) is
+reported loudly and does not set the status; only a run that examined *nothing* fails
+on it. See [Compromise indicators](Compromise-check).
 | a single host inside a group | — | — | `255` = **unreachable**, distinct from a failed run |
 
 **Gate automation on a single action, not on `--everything`.** `fettle -V` is a tripwire:

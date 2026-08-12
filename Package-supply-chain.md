@@ -1,5 +1,11 @@
 # Package supply-chain
 
+> **This asks where software came from. It does not ask whether an implant is still
+> running.** `pkg-audit` can tell you that a package you installed was in the June 2026
+> AUR supply-chain wave; [`compromise-check`](Compromise-check) tells you whether the
+> systemd unit that wave dropped is still on the machine. Run both — they answer the two
+> halves of the same incident.
+
 Four commands touch package provenance/safety and are easy to confuse. Rule of
 thumb: **`-P` is the broad, all-ecosystem one; `-A`/`-p` are AUR-only and each
 answers a different question.**

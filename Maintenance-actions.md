@@ -84,6 +84,7 @@ rather than packages, and elevates itself.
 | `-H` | [`hardening-audit`](System-hardening-audit) | is this system hardened? seven axes — build flags (needs `checksec`), filesystem, services, kernel, sshd, firewall, TLS certificates → `~/.fettle/reports/` | same, via `dpkg-buildflags` baseline | same, via rpm's `%{build_cflags}` macros; binaries attributed with `rpm -qf` |
 | `-p` | [`aur-precheck`](Package-supply-chain#pre-upgrade-gate) *(arch)* | per-package pre-install check (RPC + IoC); bare = every installed AUR pkg | — | — |
 | `-U` | [`upgrade-check`](AI-upgrade-check) | *(experimental)* AI pre-upgrade safety check; needs `ANTHROPIC_API_KEY` | same | same |
+| `-M` | [`compromise-check`](Compromise-check) | is something ALREADY here? boot persistence, loader/kernel integrity, running processes, boot chain. Reports anomalies to investigate, never a fix | same | same |
 | — | [`advisory-check`](Security-advisories) | installed packages with known CVEs (fix available, or no fix yet) | same | same |
 
 `update` **asks before upgrading** (the package manager shows its plan and
@@ -347,7 +348,7 @@ fettle --everything            # or: fettle remote myhost --everything --yes
 
 It adds what `-a` leaves out — `pkg-integrity`, `hardening-audit`, `aur-audit`, and the
 two that were previously only reachable as their own subcommands, **`sys-audit`** and
-**`advisory-check`**. Actions your distro does not have are filtered out and reported, so
+**`advisory-check`**, plus **`compromise-check`**. Actions your distro does not have are filtered out and reported, so
 the same command is correct everywhere; there is no per-distro list to maintain.
 
 **The order is not alphabetical, and not the order you would type them.** `clean` runs
@@ -363,7 +364,9 @@ because an upgrade is what *creates* both — packages left with no dependents, 
 `.pacnew`/`.rpmnew` files waiting to be merged. `pkg-integrity` runs after the update or
 it would verify packages about to be replaced. And `advisory-check` runs last, where it
 reports what is **still** unfixed rather than listing everything the update was about to
-fix anyway.
+fix anyway. **`compromise-check` runs after even that** — the final
+question, and the one an update cannot answer: patching removes a vulnerable
+package, it does not remove an implant that is already running.
 
 The remaining audits are genuinely order-independent. `pkg-audit` and `aur-audit` are kept
 adjacent only because both query the AUR RPC and the second benefits from the first's
