@@ -171,7 +171,13 @@ belong to processes whose `/proc/<pid>/fd` an ordinary user cannot read. That co
 reported as blindness rather than quietly producing "no unowned listeners".
 
 `bpftool` is optional. Without it only *pinned* objects are examined, and a program can
-be loaded and attached without ever being pinned — so its absence is reported too.
+be loaded and attached without ever being pinned — so its absence is reported too, with
+the install command for the machine you are on.
+
+**The package is not named after the binary everywhere.** On Arch and Manjaro `bpftool`
+ships in **`bpf`** (part of the `linux-tools` group) and there is no package called
+`bpftool` in the repos or the AUR; Debian, Ubuntu and the RHEL family each have a
+`bpftool` package of their own.
 
 ## Exit status
 
