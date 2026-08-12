@@ -45,6 +45,30 @@ because most of the time it is the right one. On the machine this was developed 
 all four findings are explicable in a sentence: two vendor agent services, a cron entry
 `timeshift` writes itself when you enable snapshots, and a self-updating AppImage.
 
+## How to read the output
+
+One coverage line per check group, then **one table across all of them, ranked worst
+first**. The coverage lines carry the `(487 checked)` numbers; the table carries the
+findings. A group that ran and found nothing still gets its line, because a section that
+vanishes when it passes is indistinguishable from one that never ran.
+
+```
+  persistence: 2 Medium, 1 Low  (487 checked)
+  kernel:      1 Low  (1169 checked)  — plus 2 not checked (see below)
+  processes:   1 Low  (2090 checked)
+  boot:        nothing to report (14 checked)
+
+  SEVERITY  GROUP        SUBJECT                                   FINDING
+  Medium    persistence  etc/cron.d/timeshift-hourly               no package owns this scheduled job
+  Medium    persistence  rumble-agent-4b7a89f…9787dae3cf6.service  no package owns this unit
+  Low       kernel       kernel taint                              no loaded module explains it
+```
+
+The table drops the *why* and the investigation step — both are in the saved report under
+`~/.fettle/reports/`, along with the untruncated subject. Anything the run could not look
+at is listed under **Not checked** at the end of the run, with the command that would
+close the gap.
+
 ## What it checks
 
 Four groups. Turn any of them off with `[compromise] disable_checks` — see

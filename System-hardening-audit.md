@@ -17,11 +17,18 @@ nothing else:
 Every axis is on by default; turn one off with `[hardening] disable_axes = ["binary"]`.
 An axis that **can't** look says so in its own words — it never renders as a pass.
 
-Findings print as a table per axis — severity, subject, and what is wrong — ranked
-worst first on one **Critical / High / Medium / Low** scale shared with the binary axis.
+Findings print as **one table across every axis**, ranked worst first on a single
+**Critical / High / Medium / Low** scale shared with the binary axis, with a GROUP column
+naming the axis each row came from. Above it sits one coverage line per axis — that is
+where the `(15 checked)` number lives, which a findings table cannot carry.
+
 The table deliberately drops the *why* and the fix; both are kept in full in the saved
 report under `~/.fettle/reports/`, the same split the binary axis already makes between
-its on-screen ranking and its full matrix. The HTML dashboard shows every axis finding
+its on-screen ranking and its full matrix. It also truncates an over-long subject in the
+**middle**, keeping both ends, so two units that differ only in a UUID stay
+distinguishable — the untruncated name is in the report. Width follows the terminal up to
+120 columns, and is fixed at 80 when output is piped so a saved log does not change shape
+with the window that produced it. The HTML dashboard shows every axis finding
 with its fix, and counts them toward the host's verdict.
 
 ## Binary axis — were these built hardened?
