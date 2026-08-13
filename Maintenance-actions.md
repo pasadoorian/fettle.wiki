@@ -58,7 +58,7 @@ just Debian — each revision confirmed individually.
 |---|---|---|---|---|
 | `-c` · | `clean` | `paccache` — drops packages no longer installed, keeps the last **2** versions of the rest ([`[clean] keep_versions`](#cache-cleaning--c)); AUR build dirs (**asks first**; `--yes` skips) | `apt-get clean`, unused flatpaks | `dnf clean packages` — **not** `clean all`, so repo metadata survives; unused flatpaks |
 | `-o` · | `orphans` | foreign pkgs → `~/.fettle/reports/`; remove true orphans (`-Qtdq`) — **the package manager confirms the full transaction**, which may exceed what you picked | obsolete pkgs → `~/.fettle/reports/`; orphaned libraries (`deborphan`, or dpkg reverse-deps where it is gone) + `autoremove`, same confirmation | pkgs from no enabled repo (`repoquery --extras`) → reports; `repoquery --unneeded`, **kernels never offered** |
-| `-u` / `--upgrade` · | `update` | mirrorlist refresh (Manjaro; `[updaters.arch] refresh_mirrors`), then pacman/pamac, then yay AUR (with review) | apt/nala, then flatpak, then snap | `dnf upgrade --refresh`, then flatpak/snap; a `gpgcheck=0` repo asks once more |
+| `-u` / `--upgrade` · | `update` | mirrorlist refresh (Manjaro; `[updaters.arch] refresh_mirrors`), then pacman/pamac, then yay AUR (with review) | apt/nala — **the upgrade is skipped if the package lists could not be refreshed** — then flatpak, then snap | `dnf upgrade --refresh`, then flatpak/snap; a `gpgcheck=0` repo asks once more |
 | `-O` | `only-update` | refresh **safely** — private cache, never `pacman -Sy` (no partial-upgrade risk) — then report upgradable | `apt-get update --error-on=any` + flatpak metadata, then report upgradable | `dnf makecache` + report upgradable (`check-update`; exit **100** means updates exist) |
 | `-r` · | `rebuild-check` | `checkrebuild` (rebuild with `-R`) + **reboot check**: warns if the running kernel's modules were replaced | `needrestart` — services **and** the kernel state (`KSTA`), so a pending reboot is reported | `needs-restarting` — reboot hint + services; **only exit 0 may mean "no reboot"** |
 | `-y` · | `python-rebuild-check` *(arch)* | rebuild pkgs stranded on an old `/usr/lib/python3.X` (skips Python interpreters themselves; flags orphaned dirs) | — (apt handles transitions) | — (dnf handles transitions) |
@@ -141,6 +141,36 @@ reached no repository at all, which is why fettle passes `--error-on=any` on apt
 upgrade is the classic partial-upgrade footgun, so the preview is resolved against a private
 temporary database (the `checkupdates` technique) and `/var/lib/pacman/sync` is left
 untouched. It also honours `IgnorePkg`, so packages you have pinned are not reported.
+
+### An upgrade will not run from lists it could not refresh (`-u`)
+
+On Debian and Ubuntu, `fettle -u` refreshes the package lists and then **checks whether that
+worked** before upgrading anything. If it did not, the upgrade is skipped and the run exits
+non-zero:
+
+```
+✗ update: upgrade SKIPPED — the package lists could not be refreshed, and upgrading from
+  stale lists would report success while installing nothing (run `sudo apt-get update` to
+  see which repository failed)
+```
+
+This exists because the failure is otherwise invisible. `apt-get update` exits **0** when it
+could not reach a single repository, and `full-upgrade` then finds nothing to install and
+exits 0 as well — so a host that has been cut off from its repositories for months reports a
+clean, successful upgrade every night. Measured on Debian 12 with every repository pointed at
+an unreachable host, that is exactly what happened.
+
+fettle passes `--error-on=any` (apt 2.1+, probed rather than assumed) so apt reports the
+failure honestly. `nala update` already exits non-zero unaided and needs no flag.
+
+**One unreachable repository is enough to stop the upgrade.** This is deliberate — the lists
+are incomplete, and fettle cannot know whether the repository it could not reach was holding a
+security update — but it does mean a host carrying a long-dead third-party repository will
+refuse to upgrade until that repository is fixed or removed. The message names the command to
+run to find out which one it was.
+
+**Extras stop too.** flatpak and snap are not updated after a system upgrade that did not
+complete, and the run says so rather than going quiet.
 
 ### Is the patch actually in effect? (`-r`)
 
