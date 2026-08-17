@@ -259,6 +259,29 @@ for signature verification at install time, which is what `pkg-audit` covers.
 - **`Not verified`** — files that could not be read, or (Debian) packages that ship no
   checksums at all. *A gap in coverage, not a finding.*
 
+**A verifier that failed is not a verifier that found nothing.** This is the one thing to
+know about reading `-V` output, and it took a code review to close. None of these tools
+reports failure the way you would expect — measured, not read off a man page:
+
+| command | clean | found a discrepancy | could not run |
+|---|---|---|---|
+| `paccheck` | 0 | **1** | **1** |
+| `pacman -Qkk` | 0 | 1 | 1 |
+| `debsums` | 0 | **2** | 255 |
+| `dpkg --verify` | 0 | **0** | **0, printing nothing** |
+| `rpm -Va` | 0 | 1 | **0, printing nothing** |
+
+Two of the five cannot report failure at all, and `paccheck` uses one code for both
+outcomes. Until v1.11.0 fettle read none of them, so a verifier that died mid-run reported
+`✓ installed files match their packages` and exited 0 — and on Arch, a verifier that
+printed an error message had that message counted as an altered file.
+
+Now: `debsums` is judged by its exit status, `paccheck` and `pacman -Qkk` by whether a line
+actually names a file (a verdict quotes its path; `error: failed to initialize alpm.` does
+not), and `dpkg --verify` and `rpm -Va` are not trusted to be silent until their package
+database has been proven to list packages. If the verifier cannot be shown to have run,
+you get **`UNKNOWN — … packages were NOT verified`** and a non-zero exit, never a tick.
+
 **Why `rpm -Va` needs the extra split.** It compares all nine attributes, where `debsums`
 and `paccheck --sha256sum` compare content alone. Grouping all nine into one count made
 every RHEL host red on first boot: measured across three freshly built cloud images, all
