@@ -102,8 +102,24 @@ drove it. A host that has **stopped reporting** is itself a finding
 ```
 fettle-arch    [High]    · 2 firmware/boot finding(s) needing attention
                          · 34 packages missing build hardening
-ec3            [Medium]  · has not reported in 13 days
+ec3            [Medium]  · no audit in 13 days
+bifrost-lab    [Medium]  · no audit has run on this host — only run logs,
+                           which check nothing
 ```
+
+**"Newest report of each type" means newest, including a clean one.** Until v1.12.0 clean
+reports were discarded *before* the newest was picked, so "newest" silently meant *the most
+recent report that found something* — and a finding you had fixed stayed on the card
+forever. Measured on a real fleet: a host showed 47 CVEs (17 High) that had been cleared
+thirteen days earlier. If the newest run of a tool found nothing, that is what the card
+says.
+
+**A run log is not an audit.** `fettle -u` writes a transcript and checks nothing, so a
+host that only ever updates has recent activity and no security coverage at all. Freshness
+is measured from **reports only** — the staleness chip says "no audit in N days" for that
+reason, since the card's `latest:` line still counts run-log activity. A host with no
+reports whatsoever says so rather than showing a green `OK`. A *clean* audit still counts
+as coverage: an empty report is an answer, an absent one is not.
 
 **What changed since you last looked.** Each card carries `+11 new, -47 resolved since
 2026-07-24`, and the newest report of each type gets a `+4 / -2` badge whose tooltip names

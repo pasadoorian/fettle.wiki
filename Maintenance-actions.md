@@ -314,6 +314,22 @@ works while that file is still there. So cleaning is split by rollback value —
 2. superseded versions of installed packages are trimmed to the last **`keep_versions`**
    (default 2), so every installed package keeps a working rollback target plus a spare.
 
+**It will refuse to clean while a transaction is running.** `/var/lib/pacman/db.lck` is
+pacman's transaction lock, and if it is held, some other pacman or AUR helper is mid-write.
+fettle names the process holding it and stops:
+
+```
+✗ clean REFUSED — a transaction is running (pacman, pid 4821)
+```
+
+**fettle never deletes that file.** Until v1.8.0 it did, unconditionally, on every `-c` —
+which is the documented way to corrupt a package database, because removing the lock does
+not stop the process holding it, it just lets a second writer in alongside the first. A
+*stale* lock (no process holds it) is reported with the `rm` command to run, and the clean
+proceeds; the deletion stays your decision, because only you know whether the machine
+crashed mid-upgrade. If the holder cannot be identified — the lock exists but `/proc` is
+not readable — that is also a refusal, because "I could not tell" is not "it is safe".
+
 Both use `paccache` from **`pacman-contrib`**. Without it, fettle falls back to `pacman
 -Sc`, which removes only packages that are no longer installed — correct, less thorough,
 no extra dependency. AUR helper build directories (`~/.cache/yay`, `~/.cache/paru`,
