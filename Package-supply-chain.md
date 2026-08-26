@@ -108,6 +108,20 @@ origin. Enabled-and-unattributed is the finding that matters. There is no IOC fe
 extensions.gnome.org, so this says nothing about whether an extension's *code* is
 malicious.
 
+**Extensions belong to a login session, not to the machine.** `gnome-extensions` asks the
+GNOME session bus for its answer, so it can only be read as the logged-in user. That
+matters more than it sounds: run `pkg-audit` as part of `fettle -a`, and the process is
+already root — `-a` elevates once for the mutating actions, and *every* action after that
+runs as root, including the ones that never asked to. sudo's `env_reset` has by then
+discarded `DBUS_SESSION_BUS_ADDRESS` and `XDG_RUNTIME_DIR`, so the tool exits 2 having
+listed nothing.
+
+Since v1.13.0 fettle drops back to the invoking user **and** restores their runtime
+directory for this one query (dropping privileges alone is not enough — `sudo -u` resets
+the environment a second time). If there is genuinely no session to ask — a headless host,
+a service account, nobody logged in — you get `extensions were NOT audited` **and the
+reason**, never a clean tick.
+
 On editor extensions: these are unsandboxed Node running with your full user
 privileges — filesystem, shell, SSH keys — and they auto-update. fettle reads the
 editor's own extension index, the only local record of *where* each one came from, and
