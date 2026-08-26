@@ -88,6 +88,18 @@ fettle elevates **lazily and by itself** — you never need to type `sudo fettle
 - **`sys-audit`** elevates itself too (most checks need root); pass `--user` to
   stay unprivileged. `--list` and `remote` don't elevate.
 
+**Being in the read-only set does not mean an action *executes* unprivileged.** It means
+that action does not elevate **on its own**. Run it inside `-a` or `--everything` and the
+process has already re-exec'd under `sudo` for the mutating half — so every action after
+that point is root, including the ones that never asked to be.
+
+That distinction is not academic: it hid three bugs for months. `pkg-audit` reads GNOME
+extensions, rootless podman images and `--user` flatpak apps, all of which live in *your*
+account. Run alone it saw them; run inside `-a` it was root, and root's copies are empty or
+unreachable. Since v1.13.0-1.15.0 those three are asked as the invoking user regardless of
+how the run started (see [Package supply-chain](Package-supply-chain)). **Any new check
+should ask whose data it is reading before assuming the answer is "the machine's".**
+
 Because elevation re-execs the full `python3 -m fettle` path (not the `fettle`
 name), it works even though the launcher in `~/.local/bin` isn't on root's `PATH`
 — which is why `sudo fettle …` is unnecessary (and fails with *command not found*
