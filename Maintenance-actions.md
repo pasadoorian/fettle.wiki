@@ -314,6 +314,25 @@ works while that file is still there. So cleaning is split by rollback value —
 2. superseded versions of installed packages are trimmed to the last **`keep_versions`**
    (default 2), so every installed package keeps a working rollback target plus a spare.
 
+**A stopped `snapd` no longer hangs the run.** If the `snap` binary is installed but the
+daemon is not answering, fettle says so and moves on:
+
+```
+! snapd is installed but not responding (the service is stopped or wedged) — snaps were
+  NOT audited; `systemctl start snapd.socket` if you use snaps, or remove the snapd
+  package if you do not
+```
+
+This matters more than it sounds on Arch and Manjaro, where `snapd` ships **disabled by
+default**. Install it, never enable the socket, and every `snap` command blocks forever —
+including the read-only inventory `clean` runs. Before v1.16.0 fettle inherited that hang
+outright: `-c`, `-P` and `-a` never returned, `--dry-run` included, because a read-only
+query deliberately bypasses the dry-run gate.
+
+Checking whether `/run/snapd.socket` exists does **not** answer the question: the socket
+file survives the daemon, so it is present on exactly the host where snap does not work.
+fettle asks `snap` something cheap under a short clock instead, once per run.
+
 **It will refuse to clean while a transaction is running.** `/var/lib/pacman/db.lck` is
 pacman's transaction lock, and if it is held, some other pacman or AUR helper is mid-write.
 fettle names the process holding it and stops:
