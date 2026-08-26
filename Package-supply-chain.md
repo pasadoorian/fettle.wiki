@@ -108,6 +108,31 @@ origin. Enabled-and-unattributed is the finding that matters. There is no IOC fe
 extensions.gnome.org, so this says nothing about whether an extension's *code* is
 malicious.
 
+**Some software belongs to a person, not to the machine — and fettle asks as that
+person.** A maintenance run is usually root, because most of it has to be. But three
+sources keep their data inside a user's home directory, and asking as root returns
+somebody else's answer:
+
+| source | where it really lives | as root you get |
+|---|---|---|
+| GNOME extensions | the running login session | an error (fixed v1.13.0) |
+| **rootless podman images** | `~/.local/share/containers/storage` | root's store — usually **empty**, silently |
+| **`--user` flatpak apps** | `~/.local/share/flatpak` | the system apps plus *root's* own |
+
+Since v1.15.0 each is asked as the invoking user. **podman is asked twice** — once as
+root, once as you — because running containers as root is perfectly normal on a server, so
+picking one store would simply move the blind spot to the other. Findings name their store
+(`podman:` vs `podman(paulda):`) and the examined line says where it looked.
+
+**docker is deliberately left alone.** It is one system-wide daemon reached through a
+group-owned socket: root can always reach it, an ordinary user only if they are in that
+group. Dropping privileges for docker would break the audit on every host where that is
+not true.
+
+In all three cases, a source that cannot be read reports **`could not look`** — never an
+empty list. That distinction is the entire point: podman's failure mode was returning
+nothing at all, which for weeks was indistinguishable from a machine with no containers.
+
 **Every provider says what it examined, whether or not it found anything.** `coverage`
 above says what a provider *can* answer; each run also prints what it *did*:
 
