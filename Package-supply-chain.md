@@ -108,6 +108,30 @@ origin. Enabled-and-unattributed is the finding that matters. There is no IOC fe
 extensions.gnome.org, so this says nothing about whether an extension's *code* is
 malicious.
 
+**Every provider says what it examined, whether or not it found anything.** `coverage`
+above says what a provider *can* answer; each run also prints what it *did*:
+
+```
+[gnome]     24 extensions examined — all traceable to a package; 5 enabled
+[vscode]    11 editor extensions examined — all installed from a marketplace
+[snap]      nothing to examine — no snaps installed
+[flatpak]   nothing to examine — no flatpak apps installed
+[aur]       76 AUR packages examined — 30 finding(s) below
+```
+
+Four outcomes stay distinct, because collapsing any two of them is how an audit starts
+lying: **not installed** · **installed but nothing to examine** · **examined N, all
+clean** · **could not look** (an `UNVERIFIABLE` finding). Before v1.14.0 the middle two
+both rendered as silence, so a provider that cleared 24 extensions and one that never ran
+produced identical output. The counts are stored in the JSON report too — "no findings" is
+worth nothing unless the report also says what was looked at.
+
+**The enabled GNOME extensions are listed by name.** Extension code runs inside the
+`gnome-shell` process with your full session privileges, so which ones are *running* is the
+fact worth glancing at — and on a machine where every extension is distro-packaged, that
+list was the one thing the audit never mentioned. It is body detail, not a finding: it does
+not count towards `N supply-chain finding(s)` and never puts a warn on a clean machine.
+
 **Extensions belong to a login session, not to the machine.** `gnome-extensions` asks the
 GNOME session bus for its answer, so it can only be read as the logged-in user. That
 matters more than it sounds: run `pkg-audit` as part of `fettle -a`, and the process is
