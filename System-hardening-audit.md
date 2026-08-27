@@ -13,6 +13,46 @@ nothing else:
 | `ssh` | is the *effective* sshd configuration weak anywhere? | sshd (needs root) |
 | `firewall` | is a host firewall active, and does it actually have rules? | `nft` or `iptables` (needs root to read rules) |
 | `certs` | are any TLS certificates expired or about to be? | `openssl` |
+| **apparmor** | is mandatory access control confining anything, or only switched on? |
+
+### AppArmor: enabled is not the same as confining
+
+"AppArmor is enabled" is the figure usually quoted, and on its own it says very little.
+Measured on three untuned installs:
+
+| host | loaded | enforce | complain | name-only | confined processes |
+|---|---|---|---|---|---|
+| Manjaro desktop | 168 | 84 | 5 | 79 | 7 of 92 |
+| Debian 13 server | 106 | 7 | 23 | 76 | **0 of 19** |
+| Ubuntu 26.04 server | 173 | 97 | 2 | 74 | 2 of 20 |
+
+A stock Debian 13 loads 106 profiles and confines nothing that is running. `sshd`,
+`systemd-resolved`, `systemd-networkd`, `ModemManager` and `udisksd` all run unconfined.
+
+**The three modes are never added together.** `enforce` applies a policy, `complain`
+logs and applies nothing, and `unconfined` applies nothing either. That last group is
+not a defect: distros ship those profiles so applications keep working after Ubuntu set
+`kernel.apparmor_restrict_unprivileged_userns=1`, and the files say so themselves. From
+`/etc/apparmor.d/brave`:
+
+> "This profile allows everything and only exists to give the application a name instead
+> of having the label 'unconfined'"
+
+fettle reports them as exemptions, counted apart from the enforcing profiles.
+
+**One finding, at Low: AppArmor is enabled and no running process is confined by it.** It
+names `apparmor-profiles` and `apparmor-profiles-extra` when they are missing, which is
+the usual reason a default install loads profiles covering nothing that runs. It fires on
+a stock Debian, because that is the real state of the machine.
+
+Complain mode is counted and never flagged: the floor swings from 2 to 23 across three
+ordinary hosts, 16 of Debian's 23 come from `sbuild` alone, and the `apparmor` package
+owns every one of those files. Nobody chose complain mode there.
+
+RHEL reports this axis as not applicable, since it uses SELinux. Unprivileged, the axis
+reports that it could not read the policy rather than that the policy is empty:
+`aa-status` exits 0 while printing "You do not have enough privilege to read the profile
+set".
 
 Every axis is on by default; turn one off with `[hardening] disable_axes = ["binary"]`.
 An axis that **can't** look says so in its own words — it never renders as a pass.
