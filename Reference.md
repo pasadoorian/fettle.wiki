@@ -79,9 +79,15 @@ render identically to a clean result* — without spending the exit code on it.
 fettle elevates **lazily and by itself** — you never need to type `sudo fettle`.
 
 - **Maintenance actions** re-exec under `sudo` only when a selected action will
-  actually change the system. Read-only work — `pkg-audit` (`-P`), `aur-audit`
-  (`-A`), `hardening-audit` (`-H`), `config-drift` (`-d`) — runs unprivileged and
-  never prompts. `--dry-run` never elevates.
+  actually change the system. Read-only work such as `pkg-audit` (`-P`), `aur-audit`
+  (`-A`) and `config-drift` (`-d`) runs unprivileged and never prompts. `--dry-run`
+  never elevates.
+- **`hardening-audit` (`-H`) elevates since v1.17.0.** Its AppArmor axis reads state that
+  is root-only: unprivileged, `aa-status` reports "You do not have enough privilege to
+  read the profile set" and exits 0, so the answer would be the reassuring half on its
+  own. Pass `--user` to keep it unprivileged, the same way `sys-audit --user` works.
+  Measured on Debian 13: identical findings either way, 28 s as root against 27 s with
+  `--user`.
 - **`pkg-integrity` (`-V`) is the exception**: read-only, but it *does* elevate,
   because unprivileged it cannot read a large share of the files it must hash.
   "Read-only" and "needs no root" are different questions.
