@@ -14,6 +14,7 @@ nothing else:
 | `firewall` | is a host firewall active, and does it actually have rules? | `nft` or `iptables` (needs root to read rules) |
 | `certs` | are any TLS certificates expired or about to be? | `openssl` |
 | **apparmor** | is mandatory access control confining anything, or only switched on? |
+| **selinux** | what mode is SELinux in, and does the machine agree with itself? |
 
 ### AppArmor: enabled is not the same as confining
 
@@ -49,7 +50,46 @@ Complain mode is counted and never flagged: the floor swings from 2 to 23 across
 ordinary hosts, 16 of Debian's 23 come from `sbuild` alone, and the `apparmor` package
 owns every one of those files. Nobody chose complain mode there.
 
-RHEL reports this axis as not applicable, since it uses SELinux. Unprivileged, the axis
+### SELinux: what mode, and does the machine agree with itself?
+
+SELinux is in much better shape than AppArmor, so this axis asks a different question.
+Measured on three untuned guests, all enforcing: AlmaLinux 9.8 confines 141 of 147 running
+processes, Rocky 9.8 confines 140 of 146, Fedora 44 confines 150 of 154. No daemon runs
+unconfined on a stock EL9 install, so coverage is not the problem. Mode and configuration
+drift are.
+
+**"Enabled or disabled" has five answers on RHEL 9**, and two of them get confused:
+
+| state | how it is told apart |
+|---|---|
+| enforcing | `/sys/fs/selinux/enforce` is 1 |
+| permissive | `enforce` is 0, policy loaded |
+| disabled at boot | `selinux=0` on the kernel command line |
+| `SELINUX=disabled` on RHEL 9+ | the config file, plus the release |
+| runtime and config disagree | `getenforce` against `SELINUX=` in the config |
+
+That fourth row is the reason this axis exists. Red Hat deprecated disabling SELinux
+through `SELINUX=disabled`: on RHEL 9 the system starts with SELinux **enabled and no
+policy loaded**, and `selinux=0` on the kernel command line is the documented way to
+actually turn it off. Edit the config file and you believe SELinux is off; it is on, with
+no policy, and both the file and `getenforce` agree with you.
+
+The fifth is the ordinary `setenforce 0` left behind after debugging. It reverts at the
+next reboot, so the machine changes behaviour when it restarts.
+
+**Booleans are counted, never judged one by one.** Of 17 candidate high-risk booleans,
+four are on by default on every host tested (`selinuxuser_execstack`, `unconfined_login`,
+`httpd_enable_cgi`, `nfs_export_all_rw`) and two more on Fedora, so a "dangerous booleans"
+list would fire four times on a stock EL9 machine. The ones that are off are no better,
+because `httpd_can_network_connect` and `samba_export_all_rw` are exactly what you switch
+on to run a reverse proxy or a Samba share.
+
+What fettle does report is booleans that differ from the **policy default**, which measured
+0 on all three hosts. That needs `semanage`, from `policycoreutils-python-utils`, which a
+stock AlmaLinux 9 does not install. When it is missing you get "booleans were NOT compared
+against the policy defaults" rather than silence.
+
+RHEL reports this axis as not applicable, since it uses SELinux, and the selinux axis answers for it. Unprivileged, the axis
 reports that it could not read the policy rather than that the policy is empty:
 `aa-status` exits 0 while printing "You do not have enough privilege to read the profile
 set".
